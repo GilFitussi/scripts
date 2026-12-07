@@ -1,12 +1,75 @@
-max_over_time(
-  (
-    sum by (pod) (
-      rate(container_cpu_usage_seconds_total{
-        namespace=~"$namespace",
-        pod=~"$pod",
-        container!="",
-        image!=""
-      }[30s])
-    ) * 1000
-  )[5m:]
-)
+# Task: Restructure navigation and scan context in the error-scan tool
+
+## Before you start
+Explore the codebase first: find the existing screens (scans list, scan report, Errors page with filters, Compare page, Jira plan page), the nav drawer, and how "latest scan" is currently determined. Follow existing conventions (framework, routing, styling, language of UI labels). Do not rewrite things that already work. Summarize your findings and your plan in a few lines before changing code.
+
+## Problem
+Several screens revolve around the same data (errors) without a clear context:
+- Opening a scan shows its report. The report has an "Errors" button, but it opens the errors of the LATEST scan, not the scan being viewed. The user thinks they're inside an old report and is suddenly looking at different data.
+- Compare and Jira plan are standalone pages, so it's unclear which scan they refer to.
+- Jira plan only makes sense for the latest scan, but nothing in the UI enforces or communicates that.
+Root cause: the user can't tell whether they're looking at the current state or at history.
+
+## Target structure
+Split the app into two worlds, navigated via the nav drawer.
+
+### Nav drawer (top to bottom)
+1. "New scan" button at the top (an action, not a page). Starts a scan, then navigates to Errors.
+2. Group "Current state":
+   - Errors
+   - Jira plan
+   - Small caption under the group: "Latest scan · <date/time>"
+3. Divider
+4. Group "History":
+   - Scans
+   - Compare
+
+### Current state screens (always the latest FINISHED scan)
+- Errors: the existing errors page with filters, always bound to the latest finished scan.
+- Jira plan: always bound to the latest finished scan. Create-tickets action works only here.
+- Every header must show "Latest scan · <date/time>" so the context is never ambiguous.
+
+### History screens
+- Scans: list of all scans (date, total errors, delta vs previous scan, status: finished / failed). Tapping a scan opens its report.
+- Scan report (old or latest, opened from the list):
+  - Shows ONLY that scan's errors (with the existing filters).
+  - Header shows the scan's date.
+  - Read-only banner: "Old report · read-only" (hide the banner if the opened scan is the latest finished one, and offer a link to the Current state Errors page instead).
+  - No Jira plan action inside it.
+  - The "Errors" button inside the report must NOT jump to the latest scan's errors. It either shows this scan's errors or is removed if the report already lists them. Fix this bug explicitly.
+  - A "Compare with previous" button that opens Compare preselected with this scan vs. its previous one.
+- Compare: keep the existing page. Default selection: latest vs. previous. Allow choosing other scans. When opened from a report, preselect that scan.
+
+## Scan lifecycle rules
+- "Current" = the most recent scan with status finished. Derive it from data (do not store a manual flag).
+- While a scan is running: current stays the previous finished scan; show a "Scan running…" indicator (e.g. in the drawer or header). Prevent starting a second scan while one is running.
+- On success: the new scan becomes current automatically; the previous one is simply part of history (no manual step).
+- On failure: store it with status "failed" and show it in the scans list with a "Failed" label. Current does not change.
+- If no finished scan exists yet: Errors and Jira plan show an empty state inviting the user to run a new scan.
+
+## Routing / context rules
+- Current state pages should not need a scan id; they resolve the latest finished scan.
+- History pages carry the scan id in the route (e.g. /scans/:id, /scans/:id/errors if needed), so refresh and deep links keep working.
+- Compare accepts two scan ids (query params or route params) with defaults as above.
+- Navigating from the drawer to Errors or Jira plan always goes to the latest finished scan, regardless of where the user came from.
+
+## Acceptance criteria
+1. Opening an old scan and then using the report's navigation never shows data from a different scan without a visible change in the header.
+2. Drawer matches the structure above, with the active item highlighted.
+3. Jira plan is unreachable for non-latest scans (no button, no route access, or a redirect to the current one).
+4. Old reports show the read-only banner and no ticket-creation action.
+5. Starting a scan: the running state shows, the current scan doesn't change until it finishes, and after success Errors shows the new scan.
+6. A failed scan appears in history as failed and does not replace current.
+7. Compare defaults to latest vs. previous and can be preselected from a report.
+8. Existing filters on the errors list keep working in both current and history views.
+9. No regressions in existing screens; existing tests pass, and add tests for the "current scan" resolution logic (running / finished / failed cases).
+
+## Out of scope for this task
+- Changing how scans are executed or how errors are collected.
+- Cross-scan error identity (see note below). Do not build it now.
+
+## Note for a later task (do not implement now)
+After each new scan, errors that already have a Jira ticket should stay marked "Existing" instead of showing as "New ticket" again. That requires identifying the same error across scans (e.g. by type + service + normalized message), instead of treating each scan's errors as new rows. For now, just avoid making this harder (don't hard-code the ticket status to a single scan's row if it can be avoided), and mention in your summary how errors are currently identified.
+
+## Deliverable
+Make the changes, then reply with: what you found, what you changed (files), anything that deviated from this spec and why, and open questions.
