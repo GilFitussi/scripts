@@ -1,0 +1,24 @@
+I want to perform a read-only LDAP assessment from my local machine.
+
+Please investigate and report:
+
+1. Detect whether this machine is connected to Microsoft Active Directory or another LDAP provider.
+2. Identify the LDAP server hostname and the Base DN.
+3. Identify the current user's LDAP identity and available read permissions.
+4. Check whether "ldapsearch" is installed and operational.
+5. Run a lightweight RootDSE query to verify connectivity.
+6. Check whether LDAP paging is supported and identify any relevant server-side query limits.
+7. Estimate the safest way to retrieve approximately 10,000 groups and their members.
+
+Security constraints:
+
+- Do NOT modify LDAP entries.
+- Do NOT perform bulk queries yet.
+- Do NOT retrieve all users or groups.
+- Do NOT attempt privilege escalation.
+- Do NOT expose passwords, tokens, or credentials.
+- Do NOT bypass organizational security controls.
+
+Start with discovery and lightweight read-only checks. Report the exact commands executed, results, potential risks, and recommended next steps.
+
+Do not start the 10,000-group extraction without explicit approval.
