@@ -1,0 +1,91 @@
+# Plan: Automated PR Review Assignment
+
+## 1. Daily flow (inside the Devin playbook)
+
+1. Fetch all open PRs from GitHub (skip drafts and PRs that already have a review sub-task, so the daily run is idempotent).
+2. Run `assign_reviewers.py`, which takes the data and returns decisions plus an explanation as JSON.
+3. For each decision, Devin creates a Jira sub-task with the assignee, a short PR summary, and the score-based explanation.
+
+The script never calls an LLM. The LLM only writes the human-readable text.
+
+## 2. Data sources
+
+| Data | Source |
+|---|---|
+| Actual reviews/approvals, commits, files touched | GitHub API |
+| Owners | CODEOWNERS |
+| Current load (open sub-tasks per person) + last review date | Jira |
+| Repo risk, eligibility, time off, limits | `review-config.yaml` |
+
+## 3. Scoring
+
+**Step A: hard filters** (anyone filtered out gets no score)
+
+- Not the PR author
+- Not on time off
+- Open reviews below the max limit
+- For critical repos: minimum knowledge in the repo (e.g. K_repo ≥ 0.3), or being an owner
+
+**Step B: three metrics, each 0 to 1**
+
+- **Knowledge (K):** each review counts 1, each commit counts 0.5, with time decay (`e^(-days/60)`) so recent activity weighs more.
+  - `K_repo` = aggregate over the whole repo
+  - `K_files` = same aggregate, only over files the PR touches
+  - `K = 0.6·K_files + 0.4·K_repo`, plus a 0.2 bonus if the person is a CODEOWNER of those files (capped at 1)
+  - Normalize against a fixed ceiling, not the team max, so scores don't jump when one person goes on vacation
+- **Load (L):** `open / max`
+- **Fairness (F):** `min(days since last review, 14) / 14`
+
+**Step C: weights by repo risk**
+
+```
+score = wK·K + wL·(1 − L) + wF·F
+```
+
+| Risk | wK | wL | wF |
+|---|---|---|---|
+| critical | 0.60 | 0.25 | 0.15 |
+| normal | 0.40 | 0.35 | 0.25 |
+| low | 0.20 | 0.40 | 0.40 |
+
+Idea: in critical repos, knowledge decides. In low-risk repos, we use the chance to spread knowledge and balance load.
+
+**Example, critical repo:**
+- Dana: K=0.8, L=0.5, F=0.3 → 0.48 + 0.125 + 0.045 = **0.65**
+- Dan: K=0.3, L=0.1, F=0.9 → 0.18 + 0.225 + 0.135 = **0.54**
+- Dana gets it, and the Jira explanation says why.
+
+**Step D: ordering and tie-breaks**
+- Process PRs by risk (highest first), then by age (oldest first).
+- Assign one by one and update load after each assignment, so one person doesn't get everything.
+- Tie in score: lower load wins, then alphabetical. Same input always gives the same output.
+
+**Critical repos:** the second reviewer is the highest-scoring remaining candidate, who is allowed to have lower knowledge (learning). Toggle in config.
+
+**Fallback:** if nobody passes the filters, don't assign. Create an unassigned sub-task tagged `needs-manual-assignment`.
+
+## 4. Config (tune everything without touching code)
+
+```yaml
+repos:
+  payments-service: {risk: critical, min_knowledge: 0.3, second_reviewer: true}
+  web-app: {risk: normal}
+  docs: {risk: low}
+max_open_reviews: 4
+unavailable: [dan]   # time off
+weights: {critical: [0.6,0.25,0.15], normal: [0.4,0.35,0.25], low: [0.2,0.4,0.4]}
+```
+
+## 5. Rollout
+
+1. **Week 1: dry-run.** Load + risk only, prints decisions without acting. Compare with what you do manually today.
+2. **Week 2: add knowledge from GitHub (K)**, still dry-run. Sanity-check decisions and tune weights.
+3. **Week 3: real assignment** for low/normal repos only.
+4. **After that:** enable critical repos, add fairness, final tuning.
+
+## 6. Two things to watch
+
+- **Cold start:** a new person has K=0. They'll get PRs in low-risk repos thanks to F, which is exactly what you want.
+- **Decision log:** save the JSON of every run (scores for every candidate). When someone asks "why me?", you'll have the exact answer.
+
+Want me to write the actual Python script plus config so you can run a dry-run tomorrow?
