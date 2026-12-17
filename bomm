@@ -1,0 +1,25 @@
+Here's a version you can paste into the playbook:
+
+**Repo-level experience score (per person, per repo)**
+
+Compute using only git/GitHub data. This is separate from per-PR code familiarity.
+
+**Inputs**
+1. **Active tenure**: number of months in which the person had at least one commit or review in the repo. Scale with log so 5 years isn't counted as 5x one year.
+2. **Merged PRs**: number of PRs the person authored that were merged into the repo.
+3. **Reviews given**: number of PRs the person reviewed (approve or comment).
+
+**Rules**
+- Count over the full history of the repo, not a fixed window.
+- Apply slow time decay to PRs and reviews (half-life of about 1 year): older activity still counts, but less than recent activity.
+- Exclude bots, merge commits, and generated/lockfile changes.
+- Normalize the final score to a percentile within each repo, so a noisy repo doesn't dominate a quiet one.
+
+**Not included initially**
+- Breadth (number of distinct modules touched)
+- Consistency (activity across the last 12 weeks)
+
+Add these only if the resulting ranking doesn't match reality.
+
+**Output**
+- One experience percentile (0-100) per person per repo, to be used as the "experience" input in the reviewer assignment logic.
