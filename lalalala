@@ -1,0 +1,476 @@
+LIVING OPS
+
+Proof of Concept — Interactive Game-Inspired CI/CD World
+
+1. POC Objective
+
+Create a visually impressive, interactive, game-inspired representation of an existing CI/CD platform.
+
+The goal is to demonstrate how an organization's projects, pipelines, and child resources can be represented as a living isometric world inspired by Age of Empires and The Sims.
+
+The POC must demonstrate three things:
+
+1. A visually immersive world that users can explore.
+2. A meaningful visual representation of actual CI/CD entities and their hierarchy.
+3. An intuitive way to inspect projects, pipelines, and their operational status.
+
+This is a read-only POC.
+
+No backend resource creation, modification, deletion, pipeline execution, deployment, or configuration changes are permitted.
+
+---
+
+2. Main Experience — The World
+
+Create a full-screen isometric world with a polished strategy-game aesthetic.
+
+The world should contain several territories and buildings representing CI/CD projects.
+
+Visual Direction
+
+- Age of Empires-inspired environment.
+- Isometric perspective.
+- Detailed 2.5D or 3D-looking buildings.
+- Beautiful terrain, roads, trees, and environmental details.
+- Dynamic lighting and subtle animations.
+- Modern, sophisticated color palette.
+- Smooth camera transitions.
+
+The experience should feel like an actual strategy game, not a traditional enterprise dashboard with game graphics.
+
+Project Representation
+
+Each project is represented by a building.
+
+Buildings should have different architectural styles and sizes to create visual variety.
+
+Project status must be immediately recognizable.
+
+Status| Visual Behavior
+Healthy| Normal building with green status indicator
+Failed| Red warning lights, smoke, visual damage effects
+Running| Animated activity, moving machinery
+Warning| Yellow indicators
+Inactive| Dormant building
+Unknown| Neutral appearance
+
+Building size and appearance must not falsely imply operational health.
+
+---
+
+3. Camera and Navigation
+
+Implement interactive strategy-game-style navigation.
+
+Required interactions:
+
+- Mouse drag to move around the world.
+- Scroll wheel to zoom.
+- Click a building to select it.
+- Double-click a building to enter it.
+- Smooth camera transitions.
+- Camera reset.
+- Minimap showing the entire world and current position.
+
+Support multiple zoom levels:
+
+1. Organization overview.
+2. Territory overview.
+3. Project overview.
+4. Project interior.
+
+Navigation should feel fluid and responsive.
+
+---
+
+4. Project Interior
+
+This is a critical part of the POC.
+
+When the user double-clicks a project building, transition into a visual representation of its interior.
+
+The interior represents the actual resources belonging to that project.
+
+Display:
+
+- Child projects.
+- Pipelines.
+- Services.
+- Other available child resources.
+
+Each resource should have its own visual representation.
+
+For example:
+
+A project building could contain:
+
+- Three smaller child buildings.
+- Two pipeline factories.
+- One service facility.
+
+The user should be able to click each object and inspect its details.
+
+The interior must be generated dynamically from the project's resource hierarchy.
+
+Do not assume all projects contain identical resources.
+
+---
+
+5. Pipeline Visualization
+
+Represent each pipeline as a specialized production facility.
+
+Different pipeline types can have different visual appearances.
+
+When selecting a pipeline, display its internal execution structure.
+
+For the POC, demonstrate a pipeline with several stages.
+
+Example:
+
+1. Checkout.
+2. Build.
+3. Tests.
+4. Integration.
+5. Deploy.
+
+Represent these stages as stations inside a production facility.
+
+Execution States
+
+State| Visual Representation
+Pending| Waiting station
+Running| Active machinery
+Success| Green completed station
+Failed| Red station with smoke and warning
+Skipped| Inactive station
+Cancelled| Stopped production
+
+When a pipeline is running, animate the production process.
+
+When it fails, clearly highlight the failed stage.
+
+The animation must reflect the underlying pipeline status rather than inventing execution activity.
+
+---
+
+6. Contextual Inspector
+
+Implement a contextual information panel.
+
+Clicking any building, pipeline, or child resource opens an inspection panel.
+
+The panel should display relevant information about the selected entity.
+
+Project Inspector
+
+- Project name.
+- Project status.
+- Project identifier.
+- Parent entity.
+- Number of children.
+- Number of pipelines.
+- Last updated information.
+
+Pipeline Inspector
+
+- Pipeline name.
+- Current execution status.
+- Last execution.
+- Execution duration.
+- Current stage.
+- Recent execution history.
+- Failure details, when available.
+
+Child Resource Inspector
+
+- Resource name.
+- Resource type.
+- Current status.
+- Parent project.
+- Relevant metadata.
+
+The panel should look like an inspector from a strategy game.
+
+It must not navigate away from the world.
+
+---
+
+7. Search
+
+Implement global search.
+
+Users should be able to search for a project, pipeline, or child resource.
+
+When an entity is found:
+
+1. Move the camera to its location.
+2. Highlight the relevant building or object.
+3. Select the entity.
+4. Open its inspector.
+
+Search must work regardless of the current camera position.
+
+---
+
+8. Visual Interactions and Animations
+
+The world must feel alive.
+
+Implement the following interactions:
+
+Hover
+
+- Slight building elevation.
+- Highlight outline.
+- Entity name.
+- Status indicator.
+- Small information tooltip.
+
+Selection
+
+- Clear selection outline.
+- Smooth camera adjustment.
+- Contextual inspector.
+
+Pipeline Activity
+
+- Animated machinery.
+- Moving production indicators.
+- Active stage highlighting.
+- Progress visualization.
+
+Failure
+
+- Red warning lights.
+- Smoke effects.
+- Sparks or other subtle warning animations.
+- Highlight the failed component.
+
+Keep animations performant and avoid excessive visual noise.
+
+---
+
+9. POC Data Architecture
+
+The POC should use a clean data abstraction layer.
+
+Initially, it is acceptable to use representative mock data.
+
+However, the data model must be designed so that real CI/CD API responses can replace mock data without rewriting the visualization engine.
+
+Conceptual entity structure:
+
+interface WorldEntity {
+  id: string;
+  parentId?: string;
+  name: string;
+  type: string;
+  status: string;
+  children: string[];
+  metadata: Record<string, unknown>;
+}
+
+Separate:
+
+- Entity data.
+- Entity relationships.
+- World positioning.
+- Visual representation.
+- Operational status.
+
+Do not tightly couple backend data structures to graphical components.
+
+The visualization should consume a normalized entity model.
+
+---
+
+10. POC Technical Requirements
+
+Evaluate the rendering technology against the existing frontend architecture.
+
+Potential technologies:
+
+- Three.js.
+- React Three Fiber.
+- Babylon.js.
+- PixiJS.
+
+Preferred direction: isometric 2.5D or lightweight 3D.
+
+Prioritize visual quality, smooth interaction, and performance over unnecessary rendering complexity.
+
+Implement:
+
+- Stable building positions.
+- Reusable visual components.
+- Reusable building types.
+- Reusable pipeline facilities.
+- Smooth camera controls.
+- Efficient rendering.
+- Responsive inspector panels.
+
+The world should not randomly rearrange itself on every render.
+
+---
+
+11. POC Screen Composition
+
+The world must occupy most of the available screen.
+
+Recommended interface:
+
+Top Bar
+
+- Organization name.
+- Global search.
+- Overall health indicator.
+- Current visualization mode.
+
+Left Sidebar
+
+- Project and territory navigation.
+- Quick filters.
+- Favorites.
+
+Main Area
+
+- Interactive isometric world.
+
+Right Sidebar
+
+- Contextual inspector.
+
+Bottom Area
+
+- Compact activity feed.
+- Current camera/zoom information.
+
+All sidebars should be collapsible.
+
+The user should be able to maximize the world and explore without UI clutter.
+
+---
+
+12. POC Demonstration Scenario
+
+The POC must include a prepared demonstration environment with realistic sample data.
+
+Create an example organization containing:
+
+- 3 territories.
+- 8–12 projects.
+- Multiple child resources.
+- Several pipelines.
+- Multiple pipeline execution states.
+- At least one failed pipeline.
+- At least one currently running pipeline.
+- At least one completely healthy project.
+
+Demonstration Flow
+
+Step 1 — Enter the World
+
+The user opens the application and sees the organization represented as a beautiful strategy-game world.
+
+Step 2 — Identify a Failure
+
+One project has visible red warning effects.
+
+The user can immediately identify it.
+
+Step 3 — Enter the Project
+
+The user double-clicks the building.
+
+The camera smoothly transitions into the project interior.
+
+Step 4 — Explore Resources
+
+The user sees the project's pipelines and child resources represented as interactive objects.
+
+Step 5 — Inspect a Pipeline
+
+The user selects a failed pipeline.
+
+The pipeline facility reveals its internal stages.
+
+Step 6 — Identify the Failed Stage
+
+The failed station is highlighted with red warning effects.
+
+The inspector displays the execution information.
+
+Step 7 — Return to the World
+
+The user navigates back to the organization overview.
+
+The complete experience should feel cohesive and seamless.
+
+---
+
+13. Explicitly Out of Scope
+
+Do not implement the following in this POC:
+
+- Achievement systems.
+- Gamification scoring.
+- Weather systems.
+- Historical replay.
+- Infrastructure radar.
+- Advanced dependency impact analysis.
+- Real-time event streaming infrastructure.
+- Deployment animations between environments.
+- Advanced organizational analytics.
+- Resource creation or modification.
+- Pipeline execution controls.
+- Deployment controls.
+- Backend configuration management.
+
+These features are deliberately excluded.
+
+Focus on the core visual experience.
+
+---
+
+14. Acceptance Criteria
+
+The POC is successful when:
+
+1. The initial screen looks and feels like a polished strategy game.
+2. The organization is represented as an explorable world.
+3. Projects are represented as interactive buildings.
+4. Users can smoothly pan and zoom.
+5. Users can enter project buildings.
+6. Project interiors display child resources.
+7. Pipelines are represented as production facilities.
+8. Pipeline stages are visually represented.
+9. Operational statuses are immediately recognizable.
+10. Failed pipeline stages are clearly highlighted.
+11. Selecting any entity opens a contextual inspector.
+12. Global search can locate and focus any entity.
+13. Mock data can be replaced with real backend data through the data abstraction layer.
+14. The entire experience remains read-only.
+15. Performance remains smooth during exploration.
+
+---
+
+Final Direction
+
+Do not build a conventional dashboard.
+
+Do not build a static infrastructure diagram.
+
+Do not build a collection of cards with building icons.
+
+Build an actual interactive world.
+
+The first impression should be:
+
+"Wait... this is our CI/CD platform?"
+
+The user should be able to explore the organization like an Age of Empires world, enter projects like buildings in The Sims, and understand pipeline execution through visual production facilities.
+
+The POC should prove that this concept can become a genuinely useful and visually exceptional way to interact with complex CI/CD infrastructure.
+
+Prioritize the visual experience and interaction quality. A small, beautifully executed world is significantly better than a large, generic, unfinished one.
